@@ -1,0 +1,32 @@
+name: Release
+# Push a tag matching VERSION (for example v0.1.0) to publish a release.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Check tag
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - run: sudo apt-get update && sudo apt-get install -y liblapack-dev libblas-dev
+      - run: pip install -r requirements-dev.txt
+      - run: python tools/build.py --blas system
+      - run: python -m pytest -q tests/reference -W ignore::RuntimeWarning && bin/por-data test tests/por
+      - name: Package
+        run: |
+          name="pooria-data-$GITHUB_REF_NAME-linux-x86_64"
+          mkdir -p "$name"
+          cp -r bin/por-data README.md VERSION docs examples "$name/"
+          tar czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes "Linux x86-64 build. Needs liblapack3 and libblas3." pooria-data-*.tar.gz pooria-data-*.tar.gz.sha256

@@ -558,16 +558,42 @@ pd_array *pd_scan(const char *op, const pd_array *a, bool has_axis, int64_t axis
   return out;
 }
 
+/* Stable LSD radix sort on order-preserving 64-bit keys. */
 typedef struct {
-  double f;
-  int64_t i, pos;
+  uint64_t key;
+  int64_t pos;
 } sortkey;
 
-static int cmp_key(const void *a, const void *b) {
-  const sortkey *x = a, *y = b;
-  int c = cmp_f64(&x->f, &y->f);
-  if (!c) c = (x->i > y->i) - (x->i < y->i);
-  return c ? c : (x->pos > y->pos) - (x->pos < y->pos); /* stable */
+static uint64_t order_int(int64_t v) { return (uint64_t)v ^ (1ULL << 63); }
+
+/* -0.0 ties with +0.0 and every NaN sorts last, matching cmp_f64. */
+static uint64_t order_f64(double x) {
+  if (isnan(x)) return UINT64_MAX;
+  if (x == 0) x = 0;
+  uint64_t bits;
+  memcpy(&bits, &x, sizeof bits);
+  return bits >> 63 ? ~bits : bits | (1ULL << 63);
+}
+
+/* Returns whichever of keys/spare holds the sorted result. */
+static sortkey *radix_sort(sortkey *keys, sortkey *spare, int64_t n) {
+  int64_t count[8][256] = {{0}};
+  for (int64_t i = 0; i < n; i++)
+    for (int d = 0; d < 8; d++) count[d][(keys[i].key >> (8 * d)) & 255]++;
+  for (int d = 0; d < 8; d++) {
+    if (n && count[d][(keys[0].key >> (8 * d)) & 255] == n) continue;
+    int64_t at = 0;
+    for (int b = 0; b < 256; b++) {
+      int64_t c = count[d][b];
+      count[d][b] = at;
+      at += c;
+    }
+    for (int64_t i = 0; i < n; i++) spare[count[d][(keys[i].key >> (8 * d)) & 255]++] = keys[i];
+    sortkey *t = keys;
+    keys = spare;
+    spare = t;
+  }
+  return keys;
 }
 
 pd_array *pd_sort(const pd_array *a, int64_t axis, bool argsort) {
@@ -577,23 +603,31 @@ pd_array *pd_sort(const pd_array *a, int64_t axis, bool argsort) {
   pd_array *src = to_lanes(a, true, &axis, is_int ? PD_I64 : PD_F64, &lanes, &len);
   if (!src) return NULL;
   pd_array *flat = pd_new(argsort ? PD_I64 : src->dtype, src->ndim, src->shape);
-  sortkey *keys = malloc(sizeof *keys * (size_t)(len ? len : 1));
-  if (flat && keys) {
+  size_t cap = (size_t)(len ? len : 1);
+  sortkey *keys = malloc(sizeof *keys * cap), *spare = malloc(sizeof *spare * cap);
+  if (flat && keys && spare) {
     for (int64_t l = 0; l < lanes; l++) {
+      const int64_t *ints = (const int64_t *)pd_data(src) + l * len;
+      const double *nums = (const double *)pd_data(src) + l * len;
       for (int64_t i = 0; i < len; i++) {
-        keys[i].i = is_int ? ((int64_t *)pd_data(src))[l * len + i] : 0;
-        keys[i].f = is_int ? 0 : ((double *)pd_data(src))[l * len + i];
+        keys[i].key = is_int ? order_int(ints[i]) : order_f64(nums[i]);
         keys[i].pos = i;
       }
-      qsort(keys, (size_t)len, sizeof *keys, cmp_key);
+      const sortkey *sorted = radix_sort(keys, spare, len);
       for (int64_t i = 0; i < len; i++) {
-        if (argsort) ((int64_t *)pd_data(flat))[l * len + i] = keys[i].pos;
-        else if (is_int) ((int64_t *)pd_data(flat))[l * len + i] = keys[i].i;
-        else ((double *)pd_data(flat))[l * len + i] = keys[i].f;
+        int64_t p = sorted[i].pos;
+        if (argsort) ((int64_t *)pd_data(flat))[l * len + i] = p;
+        else if (is_int) ((int64_t *)pd_data(flat))[l * len + i] = ints[p];
+        else ((double *)pd_data(flat))[l * len + i] = nums[p];
       }
     }
+  } else if (flat) {
+    pd_fail("out of memory while sorting");
+    pd_free(flat);
+    flat = NULL;
   }
   free(keys);
+  free(spare);
   pd_free(src);
   if (!flat) return NULL;
   int64_t perm[PD_MAXDIM];

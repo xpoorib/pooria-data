@@ -2,6 +2,7 @@
 import warnings
 
 import numpy as np
+import pytest
 
 from porrun import Program, arr, check, lit
 
@@ -247,3 +248,24 @@ def test_gc_stress():
     got = p.run(env={"POR_GC_STRESS": "1"})
     check(got[0], np.array([[1.0, 3.0]]))
     check(got[1], np.array([[22.0, 21.0], [21.0, 23.0]]))
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_sort_extreme_values(seed):
+    rng = np.random.default_rng(seed)
+    special = [0.0, -0.0, np.inf, -np.inf, np.nan, 5e-324, -5e-324, 1e308, -1e308]
+    f = rng.permutation(np.concatenate([rng.normal(size=300) * 10.0 ** rng.integers(-200, 200, 300),
+                                        special * 3]))
+    i = rng.permutation(np.concatenate([rng.integers(-10**12, 10**12, 200),
+                                        [2**52, -(2**52), 0, 0, -1]]))
+    p = Program(("ND", "JSON"))
+    for a in (f[~np.isinf(f) & ~np.isnan(f)], i):
+        p.array(f"ND.sort({arr(a)})")
+        p.array(f"ND.argsort({arr(a)})")
+    p.stmt("let inf as Num be 1.0 / 0.0.")
+    p.array("ND.argsort(ND.array([inf, 0.0 / 0.0, 1.0, 0.0 - inf, 0.0, -1.0 * 0.0]))")
+    out = p.run()
+    for k, a in enumerate((f[~np.isinf(f) & ~np.isnan(f)], i)):
+        check(out[2 * k], np.sort(a, kind="stable"), name="sort")
+        check(out[2 * k + 1], np.argsort(a, kind="stable"), name="argsort")
+    check(out[4], np.array([3, 4, 5, 2, 0, 1]), name="special")

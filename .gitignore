@@ -3,3 +3,4 @@ bin/
 .cache/
 __pycache__/
 *.pyc
+*.pdb*
