@@ -363,3 +363,19 @@ end
 function unique(a as NDArray) as NDArray
   return wrap(pd_unique(a.h)).
 end
+
+# ---- order statistics -------------------------------------------------
+# Linear interpolation, as NumPy's default. 0 <= q <= 1.
+function quantile(a as NDArray, q as Num) as Num
+  return Conversion.expect_num(pd_item(pd_quantile(a.h, q, false, 0, false), [])).
+end
+function median(a as NDArray) as Num
+  return quantile(a, 0.5).
+end
+function quantile_axis(a as NDArray, q as Num, axis as Int) as NDArray
+  return wrap(pd_quantile(a.h, q, true, axis, false)).
+end
+# Counts per bin; edges must increase. The last bin includes its right edge.
+function histogram(a as NDArray, edges as NDArray) as NDArray
+  return wrap(pd_histogram(a.h, edges.h)).
+end

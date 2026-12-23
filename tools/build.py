@@ -110,6 +110,9 @@ def main():
         if f.suffix == ".c":
             dbnames.append(target)
 
+    shutil.copy(sources["db"] / "integration" / "natives_db.c", src / "pooriadb_native.inc")
+    shutil.copy(sources["db"] / "lib" / "Database.por", lib)
+
     own = sorted(f.name for f in (ROOT / "native").glob("*.c"))
     run([sys.executable, ROOT / "tools" / "patch_runtime.py", work, *own, *dbnames])
 

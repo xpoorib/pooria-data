@@ -72,7 +72,7 @@ class Program:
                                   cwd=cwd or tmp, env={**os.environ, **(env or {})}, timeout=600)
         if proc.returncode != 0:
             raise AssertionError(f"por-data failed:\n{proc.stdout[-2000:]}\n{proc.stderr[-4000:]}")
-        out = proc.stdout.strip().split("\n")
+        out = proc.stdout.strip().split("\n") if proc.stdout.strip() else []
         assert len(out) == self.n, f"expected {self.n} results, got {len(out)}"
         return [parse(line) for line in out]
 

@@ -54,6 +54,9 @@ def main():
           "const NativeEntry *native_find(const char *name) {\n"
           "  const NativeEntry *pd = pd_native_find(name);\n"
           "  if (pd) return pd;\n")
+    patch(src / "vm.c", "void vm_destroy(VM *vm) {\n  if (!vm) return;",
+          "void por_db_close_all(VM *vm);\n"
+          "void vm_destroy(VM *vm) {\n  if (!vm) return;\n  por_db_close_all(vm);")
     makefile = Path(sys.argv[1]) / "Makefile"
     extra = " ".join(f"src/{name}" for name in sys.argv[2:])
     patch(makefile, "CORE_SRC = ",

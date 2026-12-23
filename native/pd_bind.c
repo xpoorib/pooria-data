@@ -573,8 +573,9 @@ const NativeEntry pd_array_natives[] = {
     {"pd_build_info", n_build_info, 0}, {NULL, NULL, 0}};
 
 const NativeEntry *pd_native_find(const char *name) {
-  if (strncmp(name, "pd_", 3) != 0) return NULL;
-  const NativeEntry *tables[] = {pd_array_natives, pd_frame_natives, pd_db_natives};
+  if (strncmp(name, "pd_", 3) != 0 && strncmp(name, "pooriadb_", 9) != 0) return NULL;
+  const NativeEntry *tables[] = {pd_array_natives, pd_frame_natives, pd_db_natives,
+                                 pd_font_natives};
   for (size_t t = 0; t < sizeof tables / sizeof *tables; t++)
     for (const NativeEntry *e = tables[t]; e->name; e++)
       if (strcmp(e->name, name) == 0) return e;

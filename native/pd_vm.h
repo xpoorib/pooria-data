@@ -25,4 +25,5 @@ extern const PdForeignClass PD_ARRAY_CLASS;
 extern const NativeEntry pd_array_natives[];
 extern const NativeEntry pd_frame_natives[];
 extern const NativeEntry pd_db_natives[];
+extern const NativeEntry pd_font_natives[];
 #endif
