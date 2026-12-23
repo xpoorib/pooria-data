@@ -1,0 +1,18 @@
+{
+  "language": {
+    "url": "https://github.com/xpoorib/pooria-language.git",
+    "ref": "b52ee819d0db11346a1edef8ec707cb721896152"
+  },
+  "graphics": {
+    "url": "https://github.com/xpoorib/pooria-graphics.git",
+    "ref": "90622d13a0f2f55587d31cf3b8ee76dcb672c0b8"
+  },
+  "db": {
+    "url": "https://github.com/xpoorib/pooria-db.git",
+    "ref": "db2b5d19f45c37cc77d76cd07238545c5daff50b"
+  },
+  "ai": {
+    "url": "https://github.com/xpoorib/pooria-ai.git",
+    "ref": "4210ae644bd83eebb37e0b8420d1058ff3f6da1d"
+  }
+}
