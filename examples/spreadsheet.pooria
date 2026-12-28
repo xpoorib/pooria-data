@@ -1,5 +1,5 @@
 # Spreadsheet analysis: clean, derive, group, join and resample a CSV.
-# Run from the repository root: bin/por-data run examples/spreadsheet.por
+# Run from the repository root: bin/por-data run examples/spreadsheet.pooria
 use Frame.
 use Series.
 use ND.
