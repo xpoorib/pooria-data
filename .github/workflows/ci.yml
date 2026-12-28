@@ -32,8 +32,8 @@ jobs:
         run: |
           python -m pytest -q tests/reference -W ignore::RuntimeWarning
           "$POR_DATA" test tests/por
-          for f in examples/scientific.por examples/statistics.por examples/spreadsheet.por; do
+          for f in examples/scientific.pooria examples/statistics.pooria examples/spreadsheet.pooria; do
             "$POR_DATA" run "$f"
           done
-          (cd "$(mktemp -d)" && "$POR_DATA" run "$GITHUB_WORKSPACE/examples/charts.por" && "$POR_DATA" run "$GITHUB_WORKSPACE/examples/database.por")
+          (cd "$(mktemp -d)" && "$POR_DATA" run "$GITHUB_WORKSPACE/examples/charts.pooria" && "$POR_DATA" run "$GITHUB_WORKSPACE/examples/database.pooria")
       - run: python tools/apidoc.py --check

@@ -88,7 +88,7 @@ for r{i} from 1 to {args.repeat} do
 end
 print(best{i}).
 '''
-        path = Path(tmp) / "bench.por"
+        path = Path(tmp) / "bench.pooria"
         path.write_text(program)
         proc = subprocess.run([args.binary, "run", str(path)], capture_output=True, text=True)
         if proc.returncode:

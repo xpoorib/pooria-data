@@ -66,7 +66,7 @@ class Program:
 
     def run(self, cwd=None, env=None):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(cwd or tmp) / "case.por"
+            path = Path(cwd or tmp) / "case.pooria"
             path.write_text("\n".join(self.lines) + "\n")
             proc = subprocess.run([str(BIN), "run", str(path)], capture_output=True, text=True,
                                   cwd=cwd or tmp, env={**os.environ, **(env or {})}, timeout=600)

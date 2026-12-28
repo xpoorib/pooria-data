@@ -16,7 +16,7 @@ Needs Linux, `git`, `make`, a C11 compiler, Python 3.10+ and BLAS/LAPACK.
 ```sh
 sudo apt install liblapack-dev libblas-dev   # or: pip install scipy-openblas32
 python3 tools/build.py
-bin/por-data run examples/scientific.por
+bin/por-data run examples/scientific.pooria
 ```
 
 Dependencies are cloned at the commits pinned in `tools/deps.json`.

@@ -87,14 +87,14 @@ def main():
     graphics = sources["graphics"]
     for f in graphics.glob("native/pgx*"):
         shutil.copy(f, src)
-    for f in graphics.glob("src/*.por"):
+    for f in graphics.glob("src/*.pooria"):
         shutil.copy(f, lib)
     run([sys.executable, graphics / "tools" / "patch_language.py", work])
-    shutil.copy(sources["ai"] / "src" / "AI.por", lib)
+    shutil.copy(sources["ai"] / "src" / "AI.pooria", lib)
 
     for f in (ROOT / "native").glob("*.[ch]"):
         shutil.copy(f, src)
-    for f in (ROOT / "pooria").glob("*.por"):
+    for f in (ROOT / "pooria").glob("*.pooria"):
         if (lib / f.name).exists():
             sys.exit(f"build: module name collision: {f.name}")
         shutil.copy(f, lib)
@@ -111,7 +111,7 @@ def main():
             dbnames.append(target)
 
     shutil.copy(sources["db"] / "integration" / "natives_db.c", src / "pooriadb_native.inc")
-    shutil.copy(sources["db"] / "lib" / "Database.por", lib)
+    shutil.copy(sources["db"] / "lib" / "Database.pooria", lib)
 
     own = sorted(f.name for f in (ROOT / "native").glob("*.c"))
     run([sys.executable, ROOT / "tools" / "patch_runtime.py", work, *own, *dbnames])
